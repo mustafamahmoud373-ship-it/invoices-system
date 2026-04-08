@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>نظام إدارة الفواتير</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#185FA5;--blue-dark:#0C447C;--blue-light:#E6F1FB;
+  --green:#3B6D11;--green-light:#EAF3DE;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --amber:#854F0B;--amber-light:#FAEEDA;
+  --gray:#444;--gray-light:#F4F4F4;--gray-mid:#e0e0e0;
+  --text:#1a1a1a;--text-muted:#666;--text-hint:#999;
+  --bg:#f0f2f5;--surface:#fff;
+  --radius:8px;--radius-lg:12px;
+  --shadow:0 1px 4px rgba(0,0,0,.08);
+  --shadow-md:0 4px 16px rgba(0,0,0,.12);
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+input,select,textarea,button{font-family:inherit;font-size:13px;}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--gray-mid);border-radius:var(--radius);background:var(--surface);color:var(--text);transition:border .15s;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,95,165,.1);}
+input[disabled]{background:#f8f8f8;color:var(--text-hint);cursor:not-allowed;}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:5px;}
+.fg{margin-bottom:14px;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);border:1px solid var(--gray-mid);background:var(--surface);color:var(--text);cursor:pointer;font-size:13px;font-weight:500;transition:all .15s;white-space:nowrap;}
+.btn:hover{background:var(--gray-light);}
+.btn:active{transform:scale(.98);}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue);}
+.btn-primary:hover{background:var(--blue-dark);}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green);}
+.btn-success:hover{background:#27500A;}
+.btn-danger{color:var(--red);border-color:#F7C1C1;}
+.btn-danger:hover{background:var(--red-light);}
+.btn-outline{border-color:var(--blue);color:var(--blue);}
+.btn-outline:hover{background:var(--blue-light);}
+.btn-sm{padding:5px 10px;font-size:12px;}
+.btn-xs{padding:3px 8px;font-size:11px;}
+.btn-icon{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;}
+.btn[disabled]{opacity:.5;cursor:not-allowed;pointer-events:none;}
+.app-shell{display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--gray-mid);padding:0 20px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow);}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;}
+.logo-text{font-size:15px;font-weight:700;}
+.logo-sub{font-size:11px;color:var(--text-muted);}
+.user-area{display:flex;align-items:center;gap:10px;}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--blue-light);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;overflow:hidden;}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.user-name{font-size:13px;font-weight:500;}
+.user-email{font-size:11px;color:var(--text-muted);}
+.main-content{flex:1;padding:20px;}
+.tab-bar{background:var(--surface);border-bottom:1px solid var(--gray-mid);padding:0 20px;display:flex;gap:4px;overflow-x:auto;}
+.tab{padding:12px 14px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;color:var(--text-muted);border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s;}
+.tab:hover{color:var(--blue);}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+.card{background:var(--surface);border:1px solid var(--gray-mid);border-radius:var(--radius-lg);padding:20px;}
+.card-title{font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;}
+.stat{background:var(--gray-light);border-radius:var(--radius);padding:14px;border:1px solid var(--gray-mid);}
+.stat-num{font-size:26px;font-weight:700;}
+.stat-lbl{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.stat-blue .stat-num{color:var(--blue);}
+.stat-green .stat-num{color:var(--green);}
+.stat-amber .stat-num{color:var(--amber);}
+.stat-red .stat-num{color:var(--red);}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-blue{background:var(--blue-light);color:var(--blue);}
+.badge-green{background:var(--green-light);color:var(--green);}
+.badge-amber{background:var(--amber-light);color:var(--amber);}
+.badge-red{background:var(--red-light);color:var(--red);}
+.proj-tag{font-size:11px;font-weight:700;color:var(--blue);background:var(--blue-light);padding:2px 8px;border-radius:4px;}
+.file-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;background:var(--green-light);color:var(--green);padding:2px 8px;border-radius:4px;}
+.gd-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;background:#E6F3FF;color:#1a73e8;padding:2px 8px;border-radius:4px;}
+.inv-list{display:flex;flex-direction:column;gap:8px;}
+.inv-card{background:var(--surface);border:1px solid var(--gray-mid);border-radius:var(--radius);padding:12px 16px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px;}
+.inv-card:hover{border-color:var(--blue);box-shadow:var(--shadow);}
+.inv-num{font-size:14px;font-weight:700;}
+.inv-meta{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.inv-tags{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap;}
+.inv-amount{font-size:14px;font-weight:700;color:var(--blue);text-align:left;white-space:nowrap;}
+.upload-zone{border:2px dashed var(--gray-mid);border-radius:var(--radius-lg);padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--gray-light);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--blue);background:var(--blue-light);}
+.upload-zone.has-file{border-style:solid;border-color:var(--green);background:var(--green-light);}
+.upload-icon{font-size:32px;margin-bottom:8px;}
+.upload-title{font-size:14px;font-weight:600;}
+.upload-sub{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.file-preview{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border-radius:var(--radius);border:1px solid var(--gray-mid);margin-top:8px;}
+.file-icon-box{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;}
+.fi-pdf{background:var(--red-light);color:var(--red);}
+.fi-img{background:var(--blue-light);color:var(--blue);}
+.seg{display:flex;border:1px solid var(--gray-mid);border-radius:var(--radius);overflow:hidden;margin-bottom:8px;}
+.seg-btn{flex:1;padding:6px;border:none;background:var(--surface);cursor:pointer;font-size:12px;font-weight:600;color:var(--text-muted);transition:all .15s;}
+.seg-btn.active{background:var(--blue);color:#fff;}
+.seg-btn:not(:last-child){border-left:1px solid var(--gray-mid);}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:20px;z-index:200;overflow-y:auto;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);width:100%;max-width:680px;box-shadow:var(--shadow-md);margin:auto;}
+.modal-lg{max-width:820px;}
+.modal-hd{padding:16px 20px 14px;border-bottom:1px solid var(--gray-mid);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;z-index:2;}
+.modal-title{font-size:15px;font-weight:700;}
+.modal-bd{padding:18px 20px;}
+.modal-ft{padding:12px 20px;border-top:1px solid var(--gray-mid);display:flex;justify-content:flex-end;gap:8px;background:var(--surface);border-radius:0 0 var(--radius-lg) var(--radius-lg);position:sticky;bottom:0;}
+.dtable{width:100%;border-collapse:collapse;}
+.dtable tr td{padding:9px 12px;font-size:13px;border-bottom:1px solid #f5f5f5;}
+.dtable tr:last-child td{border-bottom:none;}
+.dtable .dt-l{color:var(--text-muted);width:38%;}
+.dtable .dt-v{font-weight:600;}
+.dtable tr:nth-child(even){background:#fafafa;}
+.vtabs{display:flex;gap:6px;margin-bottom:14px;}
+.vtab{padding:6px 14px;border-radius:var(--radius);border:1px solid var(--gray-mid);background:var(--surface);cursor:pointer;font-size:12px;font-weight:600;color:var(--text-muted);}
+.vtab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+.pdf-frame{width:100%;height:440px;border:1px solid var(--gray-mid);border-radius:var(--radius);}
+.img-viewer{max-width:100%;max-height:440px;object-fit:contain;border-radius:var(--radius);border:1px solid var(--gray-mid);}
+.no-file-box{padding:40px;text-align:center;background:var(--gray-light);border-radius:var(--radius);color:var(--text-muted);}
+.bank-box{background:#F0F7FF;border:1px solid #B5D4F4;border-radius:var(--radius);padding:14px;margin-top:8px;}
+.bank-box-title{font-size:12px;font-weight:700;color:var(--blue);margin-bottom:10px;}
+.gd-bar{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:var(--radius);font-size:11px;border:1px solid #cde;}
+.gd-bar.gd-ok{background:#e8f5e9;border-color:#a5d6a7;}
+.gd-bar.gd-err{background:var(--red-light);border-color:#F7C1C1;}
+.gd-dot{width:8px;height:8px;border-radius:50%;}
+.gd-dot.ok{background:var(--green);}
+.gd-dot.err{background:var(--red);}
+.progress{height:4px;background:var(--gray-mid);border-radius:2px;overflow:hidden;margin-top:6px;}
+.progress-bar{height:100%;background:var(--blue);border-radius:2px;transition:width .3s;}
+.screen-center{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);}
+.login-card{background:var(--surface);border-radius:var(--radius-lg);padding:40px 36px;width:380px;box-shadow:var(--shadow-md);text-align:center;}
+.toast-container{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;align-items:center;}
+.toast{padding:10px 20px;border-radius:var(--radius);font-size:13px;font-weight:600;box-shadow:var(--shadow-md);animation:slideUp .3s ease;}
+.toast-success{background:var(--green);color:#fff;}
+.toast-error{background:var(--red);color:#fff;}
+.toast-warning{background:#BA7517;color:#fff;}
+.toast-info{background:var(--blue);color:#fff;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.folder-path{font-size:11px;color:var(--text-muted);font-family:monospace;background:var(--gray-light);padding:2px 6px;border-radius:4px;}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:12px;}
+.loading-spinner-lg{width:40px;height:40px;border:3px solid var(--gray-mid);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;}
+.role-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0;}
+.role-card{padding:16px 10px;border:2px solid var(--gray-mid);border-radius:var(--radius-lg);cursor:pointer;text-align:center;transition:all .2s;}
+.role-card:hover{border-color:var(--blue);}
+.role-card.selected{border-color:var(--blue);background:var(--blue-light);}
+.role-icon{font-size:24px;margin-bottom:6px;}
+.role-name{font-size:13px;font-weight:700;}
+.role-desc{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text-muted);}
+.empty-icon{font-size:40px;margin-bottom:12px;}
+.empty-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.empty-sub{font-size:13px;}
+.divider{border:none;border-top:1px solid var(--gray-mid);margin:16px 0;}
+.section-title{font-size:14px;font-weight:700;margin-bottom:14px;}
+.info-box{padding:12px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:12px;}
+.info-box-blue{background:var(--blue-light);border:1px solid #B5D4F4;color:var(--blue-dark);}
+.info-box-amber{background:var(--amber-light);border:1px solid #FAC775;color:var(--amber);}
+/* Google Sign-In button */
+.g-btn{display:inline-flex;align-items:center;gap:12px;padding:10px 20px;background:#fff;border:1px solid #dadce0;border-radius:4px;cursor:pointer;font-size:14px;font-weight:500;color:#3c4043;width:100%;justify-content:center;transition:box-shadow .2s;}
+.g-btn:hover{box-shadow:0 1px 6px rgba(0,0,0,.2);}
+.g-logo{width:20px;height:20px;}
+</style>
+</head>
+<body>
+<div class="toast-container" id="toasts"></div>
+<div class="loading-overlay" id="loading-overlay" style="display:none;">
+  <div class="loading-spinner-lg"></div>
+  <div id="loading-msg" style="font-size:14px;color:var(--text-muted);">جاري التحميل...</div>
+</div>
+<div id="root"></div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   CONFIG — Google Cloud
+   قم بإنشاء مشروع على console.cloud.google.com
+   وفعّل Google Drive API ثم أنشئ OAuth Client ID
+═══════════════════════════════════════════════ */
+const CONFIG = {
+  clientId: '1045768015568-39ecooaml4h1k85u50ufclmn5douiaq9.apps.googleusercontent.com',   // ← ضع Google Client ID هنا
+  apiKey:   'YOUR_GOOGLE_API_KEY',     // ← ضع API Key هنا
+  folder:   'نظام الفواتير',
+  scopes:   'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email'
+};
+
+/* ═══════════════════════════════════════════════
+   GOOGLE AUTH (GSI + Drive REST)
+═══════════════════════════════════════════════ */
+let gToken = null;   // access token
+let gUser  = null;   // {name, email, picture}
+let tokenClient;
+
+function initGoogle(){
+  return new Promise((resolve) => {
+    // wait for GSI to load
+    const check = setInterval(() => {
+      if(window.google && window.google.accounts) {
+        clearInterval(check);
+        tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: CONFIG.clientId,
+          scope: CONFIG.scopes,
+          callback: (resp) => {
+            if(resp.error){ toast('فشل تسجيل الدخول: ' + resp.error, 'error'); return; }
+            gToken = resp.access_token;
+            fetchUserInfo().then(resolve);
+          }
+        });
+        resolve();
+      }
+    }, 100);
+  });
+}
+
+async function signIn(){
+  tokenClient.requestAccessToken({ prompt: 'consent' });
+}
+
+function signOut(){
+  if(gToken) google.accounts.oauth2.revoke(gToken);
+  gToken = null; gUser = null;
+  APP = { ...APP_DEFAULT };
+  r();
+}
+
+async function fetchUserInfo(){
+  const res = await gFetch('https://www.googleapis.com/oauth2/v3/userinfo');
+  gUser = { name: res.name, email: res.email, picture: res.picture };
+  APP.screen = 'role';
+  r();
+}
+
+/* ═══════════════════════════════════════════════
+   GOOGLE DRIVE REST API
+═══════════════════════════════════════════════ */
+const DRIVE = 'https://www.googleapis.com/drive/v3';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
+let FOLDER_ID = null;  // root folder ID cache
+
+async function gFetch(url, opts={}){
+  if(!gToken) throw new Error('غير مسجل الدخول');
+  const res = await fetch(url, {
+    ...opts,
+    headers: { Authorization: 'Bearer ' + gToken, ...(opts.headers||{}) }
+  });
+  if(!res.ok){ const e = await res.text(); throw new Error(e); }
+  const ct = res.headers.get('content-type')||'';
+  if(ct.includes('json')) return res.json();
+  return res;
+}
+
+// find or create a folder by name under parentId
+async function findOrCreateFolder(name, parentId='root'){
+  const q = `name='${name}' and mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`;
+  const res = await gFetch(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id,name)`);
+  if(res.files.length > 0) return res.files[0].id;
+  // create
+  const meta = { name, mimeType:'application/vnd.google-apps.folder', parents:[parentId] };
+  const created = await gFetch(`${DRIVE}/files`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(meta)
+  });
+  return created.id;
+}
+
+async function ensureRootFolder(){
+  if(FOLDER_ID) return FOLDER_ID;
+  FOLDER_ID = await findOrCreateFolder(CONFIG.folder);
+  return FOLDER_ID;
+}
+
+// read JSON file from Drive by name
+async function driveReadJSON(name){
+  const folderId = await ensureRootFolder();
+  const q = `name='${name}' and '${folderId}' in parents and trashed=false`;
+  const res = await gFetch(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id)`);
+  if(!res.files.length) return null;
+  const content = await gFetch(`${DRIVE}/files/${res.files[0].id}?alt=media`);
+  return content;
+}
+
+// write / overwrite JSON file on Drive
+async function driveWriteJSON(name, data){
+  const folderId = await ensureRootFolder();
+  const q = `name='${name}' and '${folderId}' in parents and trashed=false`;
+  const res = await gFetch(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id)`);
+  const body = JSON.stringify(data, null, 2);
+  const blob = new Blob([body], {type:'application/json'});
+
+  if(res.files.length > 0){
+    // update existing
+    const fileId = res.files[0].id;
+    await fetch(`${UPLOAD}/files/${fileId}?uploadType=media`, {
+      method:'PATCH',
+      headers:{ Authorization:'Bearer '+gToken, 'Content-Type':'application/json' },
+      body
+    });
+    return fileId;
+  } else {
+    // create new
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify({name, parents:[folderId]})], {type:'application/json'}));
+    form.append('file', blob);
+    const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id`, {
+      method:'POST',
+      headers:{ Authorization:'Bearer '+gToken },
+      body: form
+    });
+    const j = await r.json();
+    return j.id;
+  }
+}
+
+// upload binary file (base64) to Drive subfolder
+async function driveUploadFile(subfolder, filename, base64data, mimeType){
+  const folderId  = await ensureRootFolder();
+  const subId     = await findOrCreateFolder(subfolder, folderId);
+  // convert base64 to blob
+  const byteStr = atob(base64data.split(',')[1]);
+  const arr = new Uint8Array(byteStr.length);
+  for(let i=0;i<byteStr.length;i++) arr[i]=byteStr.charCodeAt(i);
+  const blob = new Blob([arr], {type:mimeType});
+
+  // check if exists
+  const q = `name='${filename}' and '${subId}' in parents and trashed=false`;
+  const existing = await gFetch(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id)`);
+
+  if(existing.files.length > 0){
+    const fileId = existing.files[0].id;
+    await fetch(`${UPLOAD}/files/${fileId}?uploadType=media`, {
+      method:'PATCH',
+      headers:{ Authorization:'Bearer '+gToken, 'Content-Type':mimeType },
+      body: blob
+    });
+    return fileId;
+  }
+
+  const form = new FormData();
+  form.append('metadata', new Blob([JSON.stringify({name:filename, parents:[subId]})], {type:'application/json'}));
+  form.append('file', blob);
+  const r = await fetch(`${UPLOAD}/files?uploadType=multipart&fields=id`, {
+    method:'POST',
+    headers:{ Authorization:'Bearer '+gToken },
+    body: form
+  });
+  const j = await r.json();
+  return j.id;
+}
+
+// download file by Drive file ID → object URL
+async function driveDownloadById(fileId){
+  const res = await fetch(`${DRIVE}/files/${fileId}?alt=media`, {
+    headers:{ Authorization:'Bearer '+gToken }
+  });
+  if(!res.ok) return null;
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
+// find file ID by name in subfolder
+async function driveGetFileId(subfolder, filename){
+  const folderId = await ensureRootFolder();
+  const subRes   = await gFetch(`${DRIVE}/files?q=${encodeURIComponent(`name='${subfolder}' and '${folderId}' in parents and trashed=false`)}&fields=files(id)`);
+  if(!subRes.files.length) return null;
+  const subId = subRes.files[0].id;
+  const q = `name='${filename}' and '${subId}' in parents and trashed=false`;
+  const res = await gFetch(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id)`);
+  return res.files.length ? res.files[0].id : null;
+}
+
+/* ═══════════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════════ */
+const APP_DEFAULT = {
+  screen:'login', role:null, roleName:'',
+  invoices:[], projects:[], details:[],
+  tab:0, modal:null, pendingFile:null,
+  viewerTab:0, poType:'PO', payMethod:'cash',
+  gdStatus:'connecting'
+};
+let APP = { ...APP_DEFAULT };
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+const fmtDate   = d => d ? new Date(d).toLocaleDateString('ar-EG') : '—';
+const fmtMoney  = n => Number(n).toLocaleString('ar-EG',{minimumFractionDigits:2}) + ' ج.م';
+const fmtSize   = b => b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.round(b/1024)+' KB';
+const durLabel  = d => d==1 ? 'يوم واحد' : d+' يوم';
+const methLabel = m => ({cash:'كاش',check:'شيك',transfer:'تحويل بنكي'})[m]||m;
+const isPDF     = t => t==='application/pdf';
+const isImg     = t => t&&t.startsWith('image/');
+const getDetail = id => APP.details.find(d=>d.invoiceId===id);
+const getProj   = code => APP.projects.find(p=>p.code===code);
+
+function toast(msg,type='success',dur=4000){
+  const c=document.getElementById('toasts');
+  const t=document.createElement('div');
+  t.className='toast toast-'+type; t.textContent=msg;
+  c.appendChild(t); setTimeout(()=>t.remove(),dur);
+}
+function showLoading(msg='جاري التحميل...'){
+  document.getElementById('loading-overlay').style.display='flex';
+  document.getElementById('loading-msg').textContent=msg;
+}
+function hideLoading(){ document.getElementById('loading-overlay').style.display='none'; }
+function setLoadingMsg(m){ document.getElementById('loading-msg').textContent=m; }
+
+function blobToBase64(blob){
+  return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsDataURL(blob);});
+}
+
+/* ═══════════════════════════════════════════════
+   DRIVE DATA SYNC
+═══════════════════════════════════════════════ */
+async function loadData(){
+  try{
+    const [inv,proj,det] = await Promise.all([
+      driveReadJSON('invoices.json'),
+      driveReadJSON('projects.json'),
+      driveReadJSON('details.json')
+    ]);
+    APP.invoices  = inv  || [];
+    APP.projects  = proj || [];
+    APP.details   = det  || [];
+    APP.gdStatus  = 'ok';
+  }catch(e){
+    APP.gdStatus = 'error';
+    toast('خطأ في الاتصال بـ Google Drive: '+e.message,'error');
+  }
+}
+async function saveInvoices(){ await driveWriteJSON('invoices.json', APP.invoices); }
+async function saveProjects(){ await driveWriteJSON('projects.json', APP.projects); }
+async function saveDetailsGD(){ await driveWriteJSON('details.json', APP.details); }
+
+/* ═══════════════════════════════════════════════
+   RENDER
+═══════════════════════════════════════════════ */
+function r(){
+  document.getElementById('root').innerHTML =
+    APP.screen==='login' ? buildLogin() :
+    APP.screen==='role'  ? buildRole()  : buildMain();
+}
+
+/* ─── LOGIN ─── */
+function buildLogin(){
+  const configured = CONFIG.clientId !== 'YOUR_GOOGLE_CLIENT_ID';
+  return `<div class="screen-center">
+  <div class="login-card">
+    <div style="font-size:44px;margin-bottom:14px;">🗂️</div>
+    <h2 style="margin-bottom:6px;font-size:20px;">نظام إدارة الفواتير</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:28px;">سجّل دخولك بحساب Google</p>
+    ${configured
+      ? `<button class="g-btn" onclick="signIn()">
+          <svg class="g-logo" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.2l6.8-6.8C35.8 2.2 30.2 0 24 0 14.8 0 6.9 5.4 3 13.3l7.9 6.1C12.8 13.4 18 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 6.9-10 6.9-17z"/><path fill="#FBBC05" d="M10.9 28.6A14.8 14.8 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6L2.4 13.3A23.9 23.9 0 0 0 0 24c0 3.8.9 7.4 2.4 10.7l8.5-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.5-5.8c-2 1.4-4.6 2.2-7.7 2.2-5.9 0-10.9-4-12.7-9.3l-8.2 6.3C6.7 42.5 14.8 48 24 48z"/></svg>
+          تسجيل الدخول بـ Google
+        </button>`
+      : `<div class="info-box info-box-amber" style="text-align:right;">
+          ⚠️ يجب إعداد Google Client ID أولاً<br>
+          <small>اتبع الخطوات في ملف التعليمات</small>
+        </div>`}
+    <p style="font-size:11px;color:var(--text-hint);margin-top:16px;">سيفتح نافذة Google لإدخال بياناتك</p>
+  </div></div>`;
+}
+
+/* ─── ROLE ─── */
+function buildRole(){
+  const roles=[
+    {id:'admin',   icon:'🏛️', name:'الإدارة',   desc:'إضافة وإدارة المشاريع'},
+    {id:'finance', icon:'💼', name:'المالية',    desc:'رفع الفواتير الإلكترونية'},
+    {id:'projects',icon:'🏗️', name:'المشروعات', desc:'إدخال بيانات المشروع'}
+  ];
+  return `<div class="screen-center">
+  <div style="background:var(--surface);border-radius:var(--radius-lg);padding:32px;width:440px;box-shadow:var(--shadow-md);">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+      <div class="avatar">${gUser.picture?`<img src="${gUser.picture}"/>`:'<span>'+gUser.name[0]+'</span>'}</div>
+      <div>
+        <div style="font-size:13px;font-weight:700;">${gUser.name}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${gUser.email}</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">اختر دورك في هذه الجلسة:</p>
+    <div class="role-grid">
+      ${roles.map(role=>`
+      <div class="role-card" onclick="selectRole('${role.id}','${role.name}')">
+        <div class="role-icon">${role.icon}</div>
+        <div class="role-name">${role.name}</div>
+        <div class="role-desc">${role.desc}</div>
+      </div>`).join('')}
+    </div>
+  </div></div>`;
+}
+
+async function selectRole(role,name){
+  APP.role=role; APP.roleName=name; APP.tab=0;
+  showLoading('جاري تحميل البيانات من Google Drive...');
+  await loadData();
+  hideLoading();
+  APP.screen='main'; r();
+}
+
+/* ─── MAIN ─── */
+function buildMain(){
+  const gdBar = APP.gdStatus==='ok'
+    ? `<div class="gd-bar gd-ok"><div class="gd-dot ok"></div> Google Drive متصل — <span class="folder-path">📁 ${CONFIG.folder}</span></div>`
+    : `<div class="gd-bar gd-err"><div class="gd-dot err"></div> Google Drive غير متصل</div>`;
+
+  return `<div class="app-shell">
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">🗂️</div>
+      <div><div class="logo-text">نظام الفواتير</div><div class="logo-sub">إدارة الفواتير الإلكترونية</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      ${gdBar}
+      <div class="user-area">
+        <div class="avatar">${gUser.picture?`<img src="${gUser.picture}"/>`:'<span>'+gUser.name[0]+'</span>'}</div>
+        <div style="text-align:right;">
+          <div class="user-name">${gUser.name}</div>
+          <div class="user-email">${APP.roleName}</div>
+        </div>
+        <button class="btn btn-sm" onclick="signOut()">خروج</button>
+      </div>
+    </div>
+  </div>
+  ${buildTabs()}
+  <div class="main-content">${buildTabContent()}</div>
+  ${APP.modal ? buildModal() : ''}
+  </div>`;
+}
+
+function buildTabs(){
+  const defs={
+    admin:    [{l:'المشاريع'}],
+    finance:  [{l:'رفع فاتورة جديدة'},{l:'جميع الفواتير'}],
+    projects: [{l:'معلقة ('+APP.invoices.filter(i=>!getDetail(i.id)).length+')'},{l:'مكتملة ('+APP.invoices.filter(i=>!!getDetail(i.id)).length+')'}]
+  };
+  return `<div class="tab-bar">${(defs[APP.role]||[]).map((t,i)=>`<button class="tab ${APP.tab===i?'active':''}" onclick="setTab(${i})">${t.l}</button>`).join('')}</div>`;
+}
+
+function buildTabContent(){
+  if(APP.role==='admin')    return buildAdminTab();
+  if(APP.role==='finance')  return APP.tab===0 ? buildUploadForm() : buildInvoiceList('finance');
+  if(APP.role==='projects') return APP.tab===0 ? buildInvoiceList('projects-pending') : buildInvoiceList('projects-done');
+  return '';
+}
+
+/* ─── ADMIN ─── */
+function buildAdminTab(){
+  return `<div style="max-width:720px;margin:0 auto;">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">➕ إضافة مشروع جديد</div>
+    <div class="g3">
+      <div class="fg"><label>كود المشروع *</label><input id="pc" placeholder="PRJ-001"/></div>
+      <div class="fg"><label>اسم المشروع *</label><input id="pn" placeholder="اسم المشروع"/></div>
+      <div class="fg"><label>العميل / الموقع</label><input id="pcl" placeholder="اسم العميل"/></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="addProject()">💾 حفظ على Google Drive</button>
+    </div>
+  </div>
+  <div class="section-title">المشاريع المسجلة (${APP.projects.length})</div>
+  ${APP.projects.length===0
+    ? `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">لا توجد مشاريع بعد</div></div>`
+    : APP.projects.map(p=>`
+    <div class="inv-card" style="cursor:default;">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="proj-tag">${p.code}</span>
+          <span style="font-size:14px;font-weight:700;">${p.name}</span>
+        </div>
+        ${p.client?`<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">👤 ${p.client}</div>`:''}
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);">أضافه: ${p.addedBy}</div>
+      <button class="btn btn-xs btn-danger" onclick="deleteProject('${p.code}')">حذف</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+async function addProject(){
+  const code=document.getElementById('pc').value.trim();
+  const name=document.getElementById('pn').value.trim();
+  const client=document.getElementById('pcl').value.trim();
+  if(!code||!name){toast('الكود والاسم مطلوبان','warning');return;}
+  if(APP.projects.find(p=>p.code===code)){toast('الكود موجود بالفعل','warning');return;}
+  APP.projects.unshift({code,name,client,addedBy:gUser.name,addedAt:new Date().toISOString()});
+  showLoading('جاري الحفظ على Google Drive...');
+  await saveProjects(); hideLoading();
+  document.getElementById('pc').value='';
+  document.getElementById('pn').value='';
+  document.getElementById('pcl').value='';
+  toast('تم حفظ المشروع على Google Drive'); r();
+}
+
+async function deleteProject(code){
+  if(!confirm('حذف المشروع؟'))return;
+  APP.projects=APP.projects.filter(p=>p.code!==code);
+  showLoading('جاري الحذف...'); await saveProjects(); hideLoading();
+  toast('تم الحذف'); r();
+}
+
+/* ─── UPLOAD FORM ─── */
+function buildUploadForm(){
+  const f=APP.pendingFile;
+  const pending=APP.invoices.filter(i=>!getDetail(i.id)).length;
+  const done=APP.invoices.filter(i=>!!getDetail(i.id)).length;
+  const fileZone=f
+    ?`<div class="upload-zone has-file" onclick="trigFile()">
+        <div class="file-preview">
+          <div class="file-icon-box ${isPDF(f.type)?'fi-pdf':'fi-img'}">${isPDF(f.type)?'PDF':'IMG'}</div>
+          <div style="flex:1;text-align:right;">
+            <div style="font-size:13px;font-weight:700;">${f.name}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${fmtSize(f.size)}</div>
+          </div>
+          <button class="btn btn-xs btn-danger" onclick="clearFile(event)">إزالة</button>
+        </div>
+      </div>`
+    :`<div class="upload-zone" id="dz" onclick="trigFile()" ondragover="handleDrag(event,true)" ondragleave="handleDrag(event,false)" ondrop="handleDrop(event)">
+        <div class="upload-icon">📎</div>
+        <div class="upload-title">اسحب الفاتورة هنا أو انقر للاختيار</div>
+        <div class="upload-sub">PDF أو صورة (JPG, PNG) — حجم أقصى 10 MB</div>
+      </div>`;
+  return `<div style="max-width:700px;margin:0 auto;">
+  <div class="stats-grid">
+    <div class="stat stat-blue"><div class="stat-num">${APP.invoices.length}</div><div class="stat-lbl">إجمالي الفواتير</div></div>
+    <div class="stat stat-amber"><div class="stat-num">${pending}</div><div class="stat-lbl">في انتظار المشروعات</div></div>
+    <div class="stat stat-green"><div class="stat-num">${done}</div><div class="stat-lbl">مكتملة</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📤 رفع فاتورة إلكترونية جديدة</div>
+    <div class="fg"><label>نسخة الفاتورة (PDF أو صورة) *</label>
+      ${fileZone}
+      <input type="file" id="fi" accept=".pdf,image/*" style="display:none" onchange="handleFSel(this)"/>
+    </div>
+    <div class="divider"></div>
+    <div class="g2">
+      <div class="fg"><label>رقم الفاتورة *</label><input id="fn" placeholder="INV-2024-001"/></div>
+      <div class="fg"><label>تاريخ الفاتورة *</label><input id="fd" type="date" value="${new Date().toISOString().split('T')[0]}"/></div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label>اسم المورد *</label><input id="fs" placeholder="اسم المورد"/></div>
+      <div class="fg"><label>القيمة (ج.م) *</label><input id="fa" type="number" placeholder="0.00"/></div>
+    </div>
+    <div class="fg"><label>الوصف</label><textarea id="fdesc" rows="2" placeholder="وصف مختصر للفاتورة"></textarea></div>
+    <div style="display:flex;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="submitInvoice()">📤 رفع الفاتورة على Google Drive</button>
+    </div>
+    <div id="upload-progress" style="display:none;margin-top:12px;">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;" id="upload-msg">جاري الرفع...</div>
+      <div class="progress"><div class="progress-bar" id="prog-bar" style="width:0%"></div></div>
+    </div>
+  </div></div>`;
+}
+
+function trigFile(){ document.getElementById('fi').click(); }
+function clearFile(e){ e.stopPropagation(); APP.pendingFile=null; r(); }
+function handleDrag(e,on){ e.preventDefault(); const dz=document.getElementById('dz'); if(dz)dz.classList.toggle('drag',on); }
+function handleDrop(e){ e.preventDefault(); const f=e.dataTransfer.files[0]; if(f)processFile(f); }
+function handleFSel(inp){ if(inp.files[0])processFile(inp.files[0]); }
+function processFile(f){
+  if(f.size>10*1024*1024){toast('الملف أكبر من 10 MB','warning');return;}
+  const ok=['application/pdf','image/jpeg','image/png','image/jpg','image/webp'];
+  if(!ok.includes(f.type)){toast('نوع الملف غير مدعوم','warning');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{APP.pendingFile={name:f.name,type:f.type,size:f.size,base64:e.target.result};r();};
+  reader.readAsDataURL(f);
+}
+
+async function submitInvoice(){
+  if(!APP.pendingFile){toast('ارفع نسخة الفاتورة أولاً','warning');return;}
+  const num=document.getElementById('fn').value.trim();
+  const date=document.getElementById('fd').value;
+  const supplier=document.getElementById('fs').value.trim();
+  const amount=document.getElementById('fa').value;
+  const desc=document.getElementById('fdesc').value.trim();
+  if(!num||!date||!supplier||!amount){toast('اكمل الحقول المطلوبة','warning');return;}
+  const invId='inv_'+Date.now();
+  const ext=APP.pendingFile.name.split('.').pop();
+  const filename=invId+'.'+ext;
+  const inv={id:invId,invoiceNumber:num,date,supplier,amount:parseFloat(amount),description:desc,fileName:APP.pendingFile.name,fileType:APP.pendingFile.type,fileSize:APP.pendingFile.size,fileExt:ext,uploadedBy:gUser.name,uploadedAt:new Date().toISOString()};
+  setProgress(true,'جاري رفع ملف الفاتورة على Google Drive...',30);
+  try{
+    await driveUploadFile('attachments', filename, APP.pendingFile.base64, APP.pendingFile.type);
+    setProgress(true,'جاري حفظ بيانات الفاتورة...',70);
+    APP.invoices.unshift(inv);
+    await saveInvoices();
+    setProgress(true,'تم!',100);
+    setTimeout(()=>setProgress(false),500);
+    APP.pendingFile=null;
+    toast('تم رفع الفاتورة '+num+' على Google Drive');
+    r();
+  }catch(e){ setProgress(false); toast('خطأ في الرفع: '+e.message,'error'); }
+}
+
+function setProgress(show,msg='',pct=0){
+  const el=document.getElementById('upload-progress');
+  if(!el)return;
+  el.style.display=show?'block':'none';
+  if(show){ document.getElementById('upload-msg').textContent=msg; document.getElementById('prog-bar').style.width=pct+'%'; }
+}
+
+/* ─── INVOICE LIST ─── */
+function buildInvoiceList(mode){
+  let list;
+  if(mode==='finance')           list=APP.invoices;
+  else if(mode==='projects-pending') list=APP.invoices.filter(i=>!getDetail(i.id));
+  else                           list=APP.invoices.filter(i=>!!getDetail(i.id));
+
+  if(!list.length) return `<div class="empty-state">
+    <div class="empty-icon">${mode==='projects-pending'?'✅':'📭'}</div>
+    <div class="empty-title">${mode==='projects-pending'?'لا توجد فواتير معلقة':'لا توجد فواتير'}</div>
+  </div>`;
+
+  return `<div style="max-width:820px;margin:0 auto;">
+  ${mode==='finance'?`<div class="stats-grid">
+    <div class="stat stat-blue"><div class="stat-num">${APP.invoices.length}</div><div class="stat-lbl">إجمالي</div></div>
+    <div class="stat stat-amber"><div class="stat-num">${APP.invoices.filter(i=>!getDetail(i.id)).length}</div><div class="stat-lbl">معلقة</div></div>
+    <div class="stat stat-green"><div class="stat-num">${APP.invoices.filter(i=>!!getDetail(i.id)).length}</div><div class="stat-lbl">مكتملة</div></div>
+  </div>`:''}
+  <div class="inv-list">
+  ${list.map(inv=>{
+    const det=getDetail(inv.id);
+    const proj=det?getProj(det.projectCode):null;
+    return `<div class="inv-card" onclick="openModal('${inv.id}')">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="inv-num">${inv.invoiceNumber}</span>
+          <span class="badge badge-blue" style="font-size:10px;">${isPDF(inv.fileType)?'📄 PDF':'🖼 صورة'}</span>
+        </div>
+        <div class="inv-meta">${inv.supplier} — ${fmtDate(inv.date)} — رُفعت: ${inv.uploadedBy}</div>
+        <div class="inv-tags">
+          ${det?`<span class="proj-tag">${det.projectCode}</span><span style="font-size:12px;color:var(--text-muted);">${proj?proj.name:''}</span>`:''}
+          ${det?`<span class="gd-tag">📁 Google Drive</span>`:`<span class="badge badge-amber">⏳ معلقة</span>`}
+        </div>
+      </div>
+      <div>
+        <div class="inv-amount">${fmtMoney(inv.amount)}</div>
+        <div style="font-size:11px;color:var(--text-muted);text-align:left;margin-top:2px;">${fmtDate(inv.date)}</div>
+      </div>
+    </div>`;
+  }).join('')}
+  </div></div>`;
+}
+
+/* ─── MODAL ─── */
+async function openModal(invoiceId){
+  const inv=APP.invoices.find(i=>i.id===invoiceId);
+  if(!inv)return;
+  APP.modal={invoiceId,fileData:null,fileLoading:true};
+  APP.viewerTab=0; r();
+  try{
+    const ext=inv.fileExt||(isPDF(inv.fileType)?'pdf':'jpg');
+    const filename=inv.id+'.'+ext;
+    const fileId=await driveGetFileId('attachments',filename);
+    if(fileId){
+      APP.modal.fileData=await driveDownloadById(fileId);
+    }
+  }catch(e){ console.error(e); }
+  APP.modal.fileLoading=false; r();
+}
+
+function buildModal(){
+  const inv=APP.invoices.find(i=>i.id===APP.modal.invoiceId);
+  if(!inv)return'';
+  const det=getDetail(inv.id);
+  const fd=APP.modal.fileData;
+  const fl=APP.modal.fileLoading;
+  const isProj=APP.role==='projects';
+
+  const vtabs=`<div class="vtabs">
+    <button class="vtab ${APP.viewerTab===0?'active':''}" onclick="setVTab(0)">📋 البيانات</button>
+    <button class="vtab ${APP.viewerTab===1?'active':''}" onclick="setVTab(1)">📄 الملف</button>
+  </div>`;
+
+  const invInfo=`<div><table class="dtable">
+    <tr><td class="dt-l">رقم الفاتورة</td><td class="dt-v">${inv.invoiceNumber}</td></tr>
+    <tr><td class="dt-l">المورد</td><td class="dt-v">${inv.supplier}</td></tr>
+    <tr><td class="dt-l">التاريخ</td><td class="dt-v">${fmtDate(inv.date)}</td></tr>
+    <tr><td class="dt-l">القيمة</td><td class="dt-v" style="color:var(--blue);font-size:15px;font-weight:800;">${fmtMoney(inv.amount)}</td></tr>
+    ${inv.description?`<tr><td class="dt-l">الوصف</td><td class="dt-v">${inv.description}</td></tr>`:''}
+    <tr><td class="dt-l">الملف المرفق</td><td class="dt-v">${inv.fileName} (${fmtSize(inv.fileSize)})</td></tr>
+    <tr><td class="dt-l">رُفعت بواسطة</td><td class="dt-v">${inv.uploadedBy} — ${fmtDate(inv.uploadedAt)}</td></tr>
+  </table></div>`;
+
+  let projSection='';
+  if(det){
+    const proj=getProj(det.projectCode);
+    projSection=`<div class="divider"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:10px;">بيانات المشروع</div>
+    <table class="dtable">
+      <tr><td class="dt-l">كود المشروع</td><td class="dt-v"><span class="proj-tag">${det.projectCode}</span></td></tr>
+      <tr><td class="dt-l">اسم المشروع</td><td class="dt-v">${proj?proj.name:'—'}</td></tr>
+      <tr><td class="dt-l">العميل</td><td class="dt-v">${det.clientName||'—'}</td></tr>
+      <tr><td class="dt-l">${det.poType}</td><td class="dt-v">${det.poNumber||'غير متاح'}</td></tr>
+      <tr><td class="dt-l">مدة الدفع</td><td class="dt-v">${durLabel(det.paymentDuration)}</td></tr>
+      <tr><td class="dt-l">طريقة الدفع</td><td class="dt-v">${methLabel(det.paymentMethod)}</td></tr>
+      ${det.paymentMethod==='transfer'?`
+      <tr><td class="dt-l">البنك</td><td class="dt-v">${det.bankName||'—'}</td></tr>
+      <tr><td class="dt-l">صاحب الحساب</td><td class="dt-v">${det.bankAccountName||'—'}</td></tr>
+      <tr><td class="dt-l">رقم الحساب</td><td class="dt-v">${det.accountNumber||'—'}</td></tr>
+      <tr><td class="dt-l">IBAN</td><td class="dt-v">${det.iban||'—'}</td></tr>`:''}
+      <tr><td class="dt-l">أُدخلت بواسطة</td><td class="dt-v">${det.enteredBy} — ${fmtDate(det.enteredAt)}</td></tr>
+    </table>`;
+  } else if(isProj){
+    projSection=`<div class="divider"></div>
+    <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:12px;">ادخل بيانات المشروع</div>
+    ${buildProjForm()}`;
+  } else {
+    projSection=`<div class="info-box info-box-amber" style="margin-top:12px;">⏳ في انتظار إدخال بيانات المشروعات</div>`;
+  }
+
+  let filePanel='';
+  if(APP.viewerTab===1){
+    if(fl)       filePanel=`<div class="no-file-box">⏳ جاري تحميل الملف من Google Drive...</div>`;
+    else if(!fd) filePanel=`<div class="no-file-box">لا يوجد ملف متاح</div>`;
+    else if(isPDF(inv.fileType)) filePanel=`<iframe class="pdf-frame" src="${fd}"></iframe>`;
+    else filePanel=`<img class="img-viewer" src="${fd}"/>`;
+  }
+
+  const body=APP.viewerTab===0?(invInfo+projSection):filePanel;
+
+  let footer='';
+  if(det){
+    footer=`<button class="btn" onclick="closeModal()">إغلاق</button>
+    ${fd&&APP.viewerTab===1?`<button class="btn btn-outline" onclick="dlOriginal('${inv.fileName}')">⬇ تحميل</button>`:''}`;
+  } else if(isProj){
+    footer=`<button class="btn" onclick="closeModal()">إلغاء</button>
+    <button class="btn btn-success" id="save-det-btn" onclick="saveDetails('${inv.id}')">💾 حفظ على Google Drive</button>`;
+  } else {
+    footer=`<button class="btn" onclick="closeModal()">إغلاق</button>`;
+  }
+
+  return `<div class="overlay" onclick="handleOvClick(event)">
+  <div class="modal modal-lg">
+    <div class="modal-hd">
+      <div class="modal-title">📋 فاتورة ${inv.invoiceNumber}</div>
+      <button class="btn btn-icon btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-bd">${vtabs}${body}</div>
+    <div class="modal-ft">${footer}</div>
+  </div></div>`;
+}
+
+function dlOriginal(fileName){
+  if(!APP.modal?.fileData)return;
+  const a=document.createElement('a');a.href=APP.modal.fileData;a.download=fileName;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+
+/* ─── PROJECT FORM ─── */
+function buildProjForm(){
+  const projOpts=APP.projects.length
+    ?APP.projects.map(p=>`<option value="${p.code}">${p.code} — ${p.name}</option>`).join('')
+    :'<option value="">لا توجد مشاريع — اطلب من الإدارة إضافتها</option>';
+  const durOpts=[1,7,14,21,30].map(d=>`<option value="${d}">${durLabel(d)}</option>`).join('');
+  return `
+  <div class="fg"><label>المشروع *</label>
+    <select id="p-proj" onchange="onProjSel(this.value)"><option value="">اختر المشروع</option>${projOpts}</select>
+  </div>
+  <div class="fg"><label>العميل / الموقع</label><input id="p-client" placeholder="يملأ تلقائياً"/></div>
+  <div class="fg"><label>نوع المستند</label>
+    <div class="seg">
+      <button class="seg-btn ${APP.poType==='PO'?'active':''}" onclick="setPO('PO')">PO</button>
+      <button class="seg-btn ${APP.poType==='PR'?'active':''}" onclick="setPO('PR')">PR</button>
+      <button class="seg-btn ${APP.poType==='لا يوجد'?'active':''}" onclick="setPO('لا يوجد')">لا يوجد</button>
+    </div>
+    ${APP.poType!=='لا يوجد'?`<input id="p-ponum" placeholder="رقم ${APP.poType}"/>`:`<input id="p-ponum" disabled placeholder="—"/>`}
+  </div>
+  <div class="g2">
+    <div class="fg"><label>مدة الدفع *</label><select id="p-dur"><option value="">اختر</option>${durOpts}</select></div>
+    <div class="fg"><label>طريقة الدفع *</label>
+      <select id="p-meth" onchange="setPM(this.value)">
+        <option value="cash" ${APP.payMethod==='cash'?'selected':''}>كاش</option>
+        <option value="check" ${APP.payMethod==='check'?'selected':''}>شيك</option>
+        <option value="transfer" ${APP.payMethod==='transfer'?'selected':''}>تحويل بنكي</option>
+      </select>
+    </div>
+  </div>
+  ${APP.payMethod==='transfer'?`<div class="bank-box">
+    <div class="bank-box-title">🏦 بيانات الحساب البنكي</div>
+    <div class="g2">
+      <div class="fg"><label>اسم البنك</label><input id="p-bank" placeholder="اسم البنك"/></div>
+      <div class="fg"><label>صاحب الحساب</label><input id="p-bname" placeholder="الاسم كاملاً"/></div>
+    </div>
+    <div class="fg"><label>رقم الحساب</label><input id="p-acc" placeholder="رقم الحساب"/></div>
+    <div class="fg" style="margin-bottom:0"><label>IBAN</label><input id="p-iban" placeholder="SA..."/></div>
+  </div>`:''}`;
+}
+
+function onProjSel(code){
+  const p=APP.projects.find(pr=>pr.code===code);
+  const cl=document.getElementById('p-client');
+  if(cl&&p&&p.client) cl.value=p.client;
+}
+
+async function saveDetails(invoiceId){
+  const projCode=document.getElementById('p-proj')?.value;
+  const client=document.getElementById('p-client')?.value.trim();
+  const poNum=document.getElementById('p-ponum')?.value.trim();
+  const dur=document.getElementById('p-dur')?.value;
+  const meth=document.getElementById('p-meth')?.value;
+  if(!projCode||!dur||!meth){toast('اختر المشروع ومدة وطريقة الدفع','warning');return;}
+  const det={invoiceId,projectCode:projCode,clientName:client,poType:APP.poType,poNumber:poNum,paymentDuration:parseInt(dur),paymentMethod:meth,enteredBy:gUser.name,enteredAt:new Date().toISOString()};
+  if(meth==='transfer'){
+    det.bankName=document.getElementById('p-bank')?.value.trim();
+    det.bankAccountName=document.getElementById('p-bname')?.value.trim();
+    det.accountNumber=document.getElementById('p-acc')?.value.trim();
+    det.iban=document.getElementById('p-iban')?.value.trim();
+  }
+  APP.details=APP.details.filter(d=>d.invoiceId!==invoiceId);
+  APP.details.push(det);
+  const btn=document.getElementById('save-det-btn');
+  if(btn){btn.disabled=true;btn.innerHTML='<div class="spinner"></div> جاري الحفظ...';}
+  try{
+    showLoading('حفظ البيانات على Google Drive...');
+    await saveDetailsGD();
+    hideLoading();
+    APP.modal=null;
+    toast('تم حفظ بيانات المشروع بنجاح ✅','success',5000);
+    r();
+  }catch(e){ hideLoading(); toast('خطأ: '+e.message,'error'); }
+}
+
+/* ─── MISC ─── */
+function setTab(i)     { APP.tab=i; r(); }
+function setVTab(i)    { APP.viewerTab=i; r(); }
+function setPO(t)      { APP.poType=t; r(); }
+function setPM(v)      { APP.payMethod=v; r(); }
+function closeModal()  { APP.modal=null; r(); }
+function handleOvClick(e){ if(e.target.classList.contains('overlay'))closeModal(); }
+
+/* ═══════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════ */
+(async function boot(){
+  r(); // show login screen
+  await initGoogle();
+  r(); // re-render with google ready (enable button)
+})();
+</script>
+</body>
+</html>
